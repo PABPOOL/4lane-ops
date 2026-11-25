@@ -260,7 +260,10 @@ html:not(.dark) .brd .bc{background:#fff;border-color:var(--line)}
 .brd .dt{position:absolute;right:10px;top:10px;width:250px;background:rgba(10,18,36,.95);border:1px solid rgba(56,211,238,.35);border-radius:13px;padding:11px 13px;display:none;color:#E6EDF7}
 .brd .dt h4{margin:0 0 3px;font-size:14px}.brd .dt .m{font-size:11px;color:#8EA1BC;margin-bottom:7px}
 .brd .dt .nx{font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(56,211,238,.08);border:1px solid rgba(56,211,238,.25);margin-bottom:6px}
-.brd .dt ul{margin:0;padding-left:16px;font-size:11.5px;color:#8EA1BC;line-height:1.6}.brd .dt .x{position:absolute;right:9px;top:6px;cursor:pointer;color:#5E7290}
+.brd .dt ul{margin:0;padding-left:16px;font-size:11.5px;color:#8EA1BC;line-height:1.6}
+.brd .tl .ti{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#C4D0E2;padding:5px 0;border-top:1px solid rgba(94,114,144,.18);line-height:1.4}.brd .tl .ti>span:first-child{flex:1}.brd .tl em{color:#5E7290;font-style:normal;font-family:Lexend;font-size:10px}
+.bd-dr .it{align-items:center}.bd-dr .it .tt{flex:1}.bd-dr .ab,.brd .ab{display:inline-flex;gap:4px;flex-shrink:0;margin-left:auto}.bd-dr .ab b,.brd .ab b{font-weight:600;font-size:10.5px;padding:3px 7px;border-radius:7px;border:1px solid rgba(56,211,238,.4);color:#38D3EE;cursor:pointer;white-space:nowrap}.bd-dr .ab b:first-child,.brd .ab b:first-child{border-color:rgba(61,214,195,.45);color:#3DD6C3}
+.bd-dr .pd,.brd .pd{flex-shrink:0;margin-left:auto;font-size:10px;color:#F2B35B;white-space:nowrap}.brd .it{display:flex;align-items:center;gap:6px}.brd .it .tt{flex:1}.brd .dt .x{position:absolute;right:9px;top:6px;cursor:pointer;color:#5E7290}
 .brd .t3 div{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:12px;font-weight:700}
 .brd .t3 div:first-of-type{border-top:0}.brd .t3 .no{font-family:Lexend;font-size:16px;font-weight:300;color:var(--cyan);width:12px}
 .brd .more{display:block;margin-top:6px;font-size:11px;color:var(--cyan);text-align:right;cursor:pointer}
@@ -515,15 +518,29 @@ function bdCore(step) {
 }
 function bdPick(i) {
   var p = (BD.board.projects || [])[i]; if (!p) return; BD_SEL = i;
-  var st = { steel: '진행', amber: '동우 결정 대기', teal: '잘 돌아감', dim: '아직', frz: '동결' }[p.st] || '';
+  var st = { steel: '진행', amber: '밀림·결정 대기', teal: '잘 돌아감', dim: '할 일 없음', frz: '동결' }[p.st] || '';
   $('bddt').innerHTML = '<span class="x" onclick="$(\'bddt\').style.display=\'none\'">✕</span><h4>' + esc(p.n) + '</h4><div class="m">' + st + (p.age ? ' · 열린 지 ' + p.age + '일' : '') + ' · 남은 할 일 ' + (p.open || 0) + '</div>'
-    + (p.next ? '<div class="nx">다음: ' + esc(p.next) + '</div>' : '') + '<ul>' + (p.tasks || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+    + (p.next ? '<div class="nx">다음: ' + esc(p.next) + '</div>' : '') + (p.tk ? '<div class="tl">' + p.tk.map(function (x) { return '<div class="ti"><span>' + esc(x.t) + (x.d ? ' <em>' + esc(x.d) + '</em>' : '') + '</span>' + bdBtns(x) + '</div>'; }).join('') + '</div>'
+      : '<ul>' + (p.tasks || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
   $('bddt').style.display = 'block';
 }
+// 할 일 옆 버튼: ✓ = 미리알림 완료, 오늘 = TODAY로 당기기. 맥(hq/board/push.sh)이 10분 안에 반영
+function bdBtns(x) {
+  if (!x || !x.id) return '';
+  var pd = (BD.pend || {})[x.id];
+  if (pd) return '<span class="pd">' + (pd === 'done' ? '✓ 반영 중' : '→ 오늘 반영 중') + '</span>';
+  return '<span class="ab"><b onclick="bdAct(\'' + esc(x.id) + '\',\'done\',this)">✓</b>' + (x.td ? '' : '<b onclick="bdAct(\'' + esc(x.id) + '\',\'today\',this)">오늘</b>') + '</span>';
+}
+function bdAct(id, act, el) {
+  BD.pend = BD.pend || {}; BD.pend[id] = act;
+  var s = el && el.parentNode; if (s) s.outerHTML = '<span class="pd">' + (act === 'done' ? '✓ 반영 중' : '→ 오늘 반영 중') + '</span>';
+  toast(act === 'done' ? '끝낸 걸로 넘겼어요 · 10분 안에 미리알림·보드에 반영' : '오늘로 당겼어요 · 10분 안에 미리알림·보드에 반영');
+  google.script.run.withFailureHandler(function (e) { delete BD.pend[id]; toast('저장하지 못했어요: ' + ((e && e.message) || e), true); }).appBoardAct(id, act);
+}
 function bdList(k) {
-  var B = BD.board || {}, O = B.order || {}, P = B.projects || [], h = '', it = function (d, t, hot) { return '<div class="it' + (hot ? ' k' : '') + '"><em>' + esc(d || '-') + '</em>' + esc(t) + '</div>'; };
+  var B = BD.board || {}, O = B.order || {}, P = B.projects || [], h = '', it = function (d, t, hot, x) { return '<div class="it' + (hot ? ' k' : '') + '"><em>' + esc(d || '-') + '</em><span class="tt">' + esc(t) + '</span>' + bdBtns(x) + '</div>'; };
   if (k === 'today') {
-    h = '<h3>오늘 할 일 ' + (B.todayAll || []).length + '</h3><div class="g">맨 위 3개 = 오늘 고른 것</div>' + (B.todayAll || []).map(function (x, i) { return it(x.d, x.t, i < 3); }).join('');
+    h = '<h3>오늘 할 일 ' + (B.todayAll || []).length + '</h3><div class="g">맨 위 3개 = 오늘 고른 것</div>' + (B.todayAll || []).map(function (x, i) { return it(x.d, x.t, i < 3, x); }).join('');
   } else if (k === 'build') {
     var nm = O.buildNames || [];
     h = '<h3>큰 공사(셋팅) ' + nm.length + ' / ' + ((O.build || [])[1] || 2) + '</h3><div class="g">한도를 넘으면 새 셋팅을 열지 않고 하나를 끝낸다</div>' + nm.map(function (n) {
@@ -538,7 +555,7 @@ function bdList(k) {
 function bdDrawer() {
   var A = BD.board.all || [];
   var h = '<div class="in"><span class="cl" onclick="$(\'bddr\').style.display=\'none\'">✕ 닫기</span><h3>모든 할 일 ' + (BD.board.total || '') + '</h3>' + A.map(function (g) {
-    return '<div class="g">' + esc(g.g) + '</div>' + (g.items || []).map(function (it) { return '<div class="it' + (it.k ? ' k' : '') + '"><em>' + esc(it.d || '-') + '</em>' + esc(it.t) + '</div>'; }).join('');
+    return '<div class="g">' + esc(g.g) + '</div>' + (g.items || []).map(function (it) { return '<div class="it' + (it.k ? ' k' : '') + '"><em>' + esc(it.d || '-') + '</em><span class="tt">' + esc(it.t) + '</span>' + bdBtns(it) + '</div>'; }).join('');
   }).join('') + '</div>';
   var d = $('bddr'); d.innerHTML = h; d.style.display = 'block';
 }
@@ -570,7 +587,7 @@ function renderBoard() {
   var C = '<div class="bc" style="padding:8px 12px"><div class="gg">' + G.map(function (g, i) { return '<div onclick="bdList(\'' + GK[i] + '\')">' + bdRing(g[0], g[1], 80, 7, g[2], g[3]) + '<span>' + g[4] + '</span></div>'; }).join('') + '</div></div>';
   C += '<div class="bc sky"><div class="bl">일 지도 · 별 = 프로젝트, 크기 = 남은 할 일, 누르면 자세히<b style="color:var(--cyan);cursor:pointer" onclick="bdDrawer()">전체 ' + (O.total || '') + ' 펼쳐 보기 →</b></div>'
     + '<svg viewBox="' + '0 0 620 510' + '">' + bdSky(B.projects) + '</svg>'
-    + '<div class="lg"><span><i style="border:1.5px solid rgba(110,168,255,.6)"></i>안쪽 = 굴리는 일</span><span><i style="border:1.5px solid rgba(242,179,91,.6)"></i>바깥 = 시스템·확장</span><span><i style="border:1px dashed #5E7290"></i>맨 바깥 = 동결</span><span><i style="background:#6EA8FF"></i>진행</span><span><i style="background:#F2B35B"></i>결정 대기(맥박)</span><span><i style="background:#3DD6C3"></i>잘 돌아감</span><span><i style="border:1.5px dashed #FF8A4C"></i>14일+</span><span>링 = 끝낸 비율 · 점 = 남은 할 일</span></div>'
+    + '<div class="lg"><span><i style="border:1.5px solid rgba(110,168,255,.6)"></i>안쪽 = 굴리는 일</span><span><i style="border:1.5px solid rgba(242,179,91,.6)"></i>바깥 = 시스템·확장</span><span><i style="border:1px dashed #5E7290"></i>맨 바깥 = 동결</span><span><i style="background:#6EA8FF"></i>진행</span><span><i style="background:#F2B35B"></i>밀림·결정(맥박)</span><span><i style="background:#3DD6C3"></i>잘 돌아감</span><span><i style="border:1.5px dashed #FF8A4C"></i>14일+</span><span>링 = 끝낸 비율 · 점 = 남은 할 일</span></div>'
     + '<div class="dt" id="bddt"></div></div>';
   // 오른쪽: 오늘 3 · 마주할 것 · 이번 주 · 팀
   var R = '<div class="stamp">' + (B.updated ? '레이니 갱신 ' + esc(B.updated) : '레이니 갱신 전') + '</div>';
