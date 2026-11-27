@@ -548,7 +548,7 @@ function bdList(k) {
   } else if (k === 'done') {
     h = '<h3>이번 주 끝낸 것 ' + (O.doneWeek || 0) + ' · 새로 연 것 ' + (O.openedWeek || 0) + '</h3><div class="g">최근 7일 완료 (미리알림)</div>' + ((B.doneList || []).length ? B.doneList.map(function (x) { return it(x.d, x.t); }).join('') : '<div class="it">목록은 다음 갱신부터 보여요</div>');
   } else if (k === 'box') {  // 박스(11/27): 폴더 README '## 박스'에 남은 줄, 3일 넘으면 강조
-    h = '<h3>박스 ' + (B.boxes || []).length + '</h3><div class="g">다른 대화에서 넘어온 것 · 그 폴더 대화를 열면 반영하고 지움</div>' + (B.boxes || []).map(function (x) { return it(x.age == null ? '' : x.age + '일', x.f + ' · ' + x.t + (x.from ? ' (' + x.from + ')' : ''), (x.age || 0) >= 3); }).join('');
+    h = '<h3>박스 ' + (B.boxes || []).length + '</h3><div class="g">다른 대화에서 넘어온 것 · 그 폴더 대화를 열면 반영하고 지움</div>' + (B.boxes || []).map(function (x) { return it(x.age == null ? '' : x.age + '일', x.f + ' · ' + x.t + (x.from ? ' (' + x.from + ')' : ''), (x.age || 0) >= 3, { id: x.id, td: true }); }).join('');
   } else {
     h = '<h3>마주할 것 ' + (B.face || []).length + '</h3><div class="g">오늘 15분 / 버린다 / 넘긴다 중 하나로</div>' + (B.face || []).map(function (f) { return it(f.d + (f.kind ? '회 밀림' : '일째'), f.t, true); }).join('');
   }
