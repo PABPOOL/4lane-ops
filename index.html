@@ -547,6 +547,8 @@ function bdList(k) {
       var p = P.filter(function (x) { return x.n === n; })[0] || {}; return it(p.age ? p.age + '일' : '', n + (p.next ? ' · 다음: ' + p.next : ''), (p.age || 0) >= 14); }).join('');
   } else if (k === 'done') {
     h = '<h3>이번 주 끝낸 것 ' + (O.doneWeek || 0) + ' · 새로 연 것 ' + (O.openedWeek || 0) + '</h3><div class="g">최근 7일 완료 (미리알림)</div>' + ((B.doneList || []).length ? B.doneList.map(function (x) { return it(x.d, x.t); }).join('') : '<div class="it">목록은 다음 갱신부터 보여요</div>');
+  } else if (k === 'box') {  // 박스(11/27): 폴더 README '## 박스'에 남은 줄, 3일 넘으면 강조
+    h = '<h3>박스 ' + (B.boxes || []).length + '</h3><div class="g">다른 대화에서 넘어온 것 · 그 폴더 대화를 열면 반영하고 지움</div>' + (B.boxes || []).map(function (x) { return it(x.age == null ? '' : x.age + '일', x.f + ' · ' + x.t + (x.from ? ' (' + x.from + ')' : ''), (x.age || 0) >= 3); }).join('');
   } else {
     h = '<h3>마주할 것 ' + (B.face || []).length + '</h3><div class="g">오늘 15분 / 버린다 / 넘긴다 중 하나로</div>' + (B.face || []).map(function (f) { return it(f.d + (f.kind ? '회 밀림' : '일째'), f.t, true); }).join('');
   }
@@ -595,6 +597,10 @@ function renderBoard() {
     + '<span class="more" onclick="bdDrawer()">+ 오늘 나머지 ' + (B.todayRest || 0) + ' · 전체 ' + (O.total || '') + '</span></div>';
   var fmax = Math.max.apply(null, [1].concat((B.face || []).map(function (f) { return f.d || 0; })));
   R += '<div class="bc fc"><div class="bl">마주할 것<b>밀림 회 · 열린 일</b></div>' + (B.face || []).map(function (f) { return '<div><span>' + esc(f.t) + '</span><i><b style="width:' + Math.round((f.d || 0) / fmax * 100) + '%"></b></i><em>' + (f.d || 0) + (f.kind ? '회' : '일') + '</em></div>'; }).join('') + '</div>';
+  var BX = B.boxes || [], bxf = {};
+  BX.forEach(function (x) { var f = bxf[x.f] = bxf[x.f] || { n: 0, a: 0 }; f.n++; f.a = Math.max(f.a, x.age || 0); });
+  if (BX.length) R += '<div class="bc fc" style="cursor:pointer" onclick="bdList(\'box\')"><div class="bl">박스<b>폴더 · 줄 · 가장 오래</b></div>' + Object.keys(bxf).sort(function (p, q) { return bxf[q].a - bxf[p].a; }).map(function (f) {
+    var o = bxf[f]; return '<div><span>' + esc(f) + '</span><i><b style="width:' + Math.min(100, o.n * 25) + '%' + (o.a >= 3 ? ';background:#F2B35B' : '') + '"></b></i><em' + (o.a >= 3 ? ' style="color:#F2B35B"' : '') + '>' + o.n + '줄 ' + o.a + '일</em></div>'; }).join('') + '</div>';
   R += '<div class="bc"><div class="bl">이번 주<b>WEEK</b></div><div class="wk">' + (B.week || []).map(function (w) {
     return '<div class="' + (w.k ? 'k' : '') + '">' + esc(w.w) + '<b>' + w.d + '</b><p>' + (w.c || []).map(function (c) { return '<i style="background:' + (BD_C[c] || c) + '"></i>'; }).join('') + '</p></div>'; }).join('') + '</div></div>';
   var tb = (TM && TM.board) || [];
